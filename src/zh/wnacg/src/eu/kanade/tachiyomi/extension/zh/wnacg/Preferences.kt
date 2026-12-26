@@ -162,11 +162,13 @@ internal class WnacgSettingsController(
             }
         }
         screen.addPreference(logoutAction)
-        screen.addPreference(Preference(context).apply {
-            key = "wnacg_account_note"
-            title = "关于登录与会话"
-            summary = "密码只用于本次登录，不会保存。会话按镜像保存，切换镜像后可能需要重新登录。"
-        })
+        screen.addPreference(
+            Preference(context).apply {
+                key = "wnacg_account_note"
+                title = "关于登录与会话"
+                summary = "密码只用于本次登录，不会保存。会话按镜像保存，切换镜像后可能需要重新登录。"
+            },
+        )
         refreshAccountStatus()
     }
 
@@ -278,8 +280,7 @@ internal class WnacgSettingsController(
         loginAction.summary = if (loggedIn) "点击可重新输入账号密码；需要再次通过滑块验证。" else "在插件内输入账号密码，再手动完成滑块验证。"
         val base = mirrorPreferences.baseUrl.toHttpUrlOrNull() ?: return
         scope.launch {
-        val ok = withContext(Dispatchers.IO) { account.isLoggedIn(base) }
-            loggedIn = ok
+            val ok = withContext(Dispatchers.IO) { account.isLoggedIn(base) }
             loggedIn = ok
             accountStatus.summary = if (ok) {
                 "已登录" + (name.takeIf(String::isNotEmpty)?.let { "：$it" } ?: "") + "\n当前镜像 ${mirrorLabel(mirrorPreferences.baseUrl)}"
