@@ -38,15 +38,43 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Prefer Maven mirrors on shared runners
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/00-wnacg-mirrors.gradle" <<'GRADLE'
+          def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def aliyunPublic = 'https://maven.aliyun.com/repository/public/'
+          def aliyunPlugins = 'https://maven.aliyun.com/repository/gradle-plugin/'
+          gradle.beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  maven { name = 'WnacgCentralPlugins'; url = uri(centralMirror) }
+                  maven { name = 'WnacgAliyunPlugins'; url = uri(aliyunPlugins) }
+              }
+              settings.dependencyResolutionManagement.repositories {
+                  maven { name = 'WnacgCentral'; url = uri(centralMirror) }
+                  maven { name = 'WnacgAliyunPublic'; url = uri(aliyunPublic) }
+              }
+          }
+          gradle.beforeProject { project ->
+              project.buildscript.repositories {
+                  maven { name = 'WnacgBuildscriptCentral'; url = uri(centralMirror) }
+                  maven { name = 'WnacgBuildscriptAliyun'; url = uri(aliyunPublic) }
+              }
+          }
+          GRADLE
+
       - name: Build and lint WNACG
-        run: ./gradlew --no-daemon --console=plain :src:zh:wnacg:assembleRelease :src:zh:wnacg:lintRelease
+        run: ./gradlew --no-daemon --console=plain --max-workers=4 :src:zh:wnacg:assembleRelease :src:zh:wnacg:lintRelease
 
       - name: Package artifacts
         if: always()
         run: |
           set -euo pipefail
           mkdir -p dist
-          find src/zh/wnacg/build/outputs -type f \( -name '*.apk' -o -name '*.jar' \) -exec cp {} dist/ \;
+          if [ -d src/zh/wnacg/build/outputs ]; then
+            find src/zh/wnacg/build/outputs -type f \( -name '*.apk' -o -name '*.jar' \) -exec cp {} dist/ \;
+          fi
           if [ -f src/zh/wnacg/build/keiyoushi-source-info.json ]; then cp src/zh/wnacg/build/keiyoushi-source-info.json dist/; fi
           if [ -d src/zh/wnacg/build/reports ]; then cp -r src/zh/wnacg/build/reports dist/reports; fi
           ls -la dist
