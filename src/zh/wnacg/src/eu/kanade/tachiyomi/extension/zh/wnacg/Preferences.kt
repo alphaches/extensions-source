@@ -183,14 +183,13 @@ internal class WnacgSettingsController(
     }
 
     private fun updateMirrorSummary() {
-        measurePreference.isEnabled = !measuring
         measurePreference.summary = if (measuring) {
             "正在测速，请稍候… 可以离开设置页，结果不会阻塞其他操作。"
         } else {
             "并发检测每个镜像的真实首页，各取 3 次响应的中位数；数字越小越快。不会自动切换，需手动确认。"
         }
         val best = bestMirror
-        applyPreference.isEnabled = !measuring && best != null
+        applyPreference.setEnabled(!measuring && best != null)
         applyPreference.summary = when {
             measuring -> "正在等待测速结果…"
             best == null && results.any { it.status != MirrorStatus.PENDING } -> "没有可用的镜像可应用。"
@@ -266,7 +265,7 @@ internal class WnacgSettingsController(
         val index = mirrors.indexOf(url)
         if (index < 0) return false
         if (url == mirrorPreferences.baseUrl) return true
-        preferences.edit().putString(MIRROR_INDEX_PREF, index.toString()).commit()
+        preferences.edit().putString("preferred_mirror", index.toString()).commit()
         updateMirrorSummary()
         refreshAccountStatus()
         return true
@@ -275,7 +274,7 @@ internal class WnacgSettingsController(
     private fun refreshAccountStatus() {
         val name = preferences.getString(ACCOUNT_NAME_PREF, "").orEmpty()
         accountStatus.summary = if (loggedIn && name.isNotEmpty()) "已登录：$name\n当前镜像 ${mirrorLabel(mirrorPreferences.baseUrl)}" else "正在检查登录状态…\n当前镜像 ${mirrorLabel(mirrorPreferences.baseUrl)}"
-        logoutAction.isVisible = loggedIn
+        logoutAction.setVisible(loggedIn)
         loginAction.title = if (loggedIn) "重新登录或切换账号" else "账号密码登录"
         loginAction.summary = if (loggedIn) "点击可重新输入账号密码；需要再次通过滑块验证。" else "在插件内输入账号密码，再手动完成滑块验证。"
         val base = mirrorPreferences.baseUrl.toHttpUrlOrNull() ?: return
@@ -287,7 +286,7 @@ internal class WnacgSettingsController(
             } else {
                 "未登录（或会话已失效）\n当前镜像 ${mirrorLabel(mirrorPreferences.baseUrl)}"
             }
-            logoutAction.isVisible = ok
+            logoutAction.setVisible(ok)
             loginAction.title = if (ok) "重新登录或切换账号" else "账号密码登录"
         }
     }
@@ -302,7 +301,7 @@ internal class WnacgSettingsController(
             onLoggedIn = { name ->
                 loggedIn = true
                 accountStatus.summary = "已登录：$name\n当前镜像 ${mirrorLabel(mirrorPreferences.baseUrl)}"
-                logoutAction.isVisible = true
+                logoutAction.setVisible(true)
                 loginAction.title = "重新登录或切换账号"
             },
         ).show()
@@ -322,7 +321,7 @@ internal class WnacgSettingsController(
         preferences.edit().remove(ACCOUNT_NAME_PREF).putString(ACCOUNT_STATE_PREF, ACCOUNT_LOGGED_OUT).apply()
         loggedIn = false
         accountStatus.summary = "未登录（已清除本机当前镜像的会话）\n当前镜像 ${mirrorLabel(mirrorPreferences.baseUrl)}"
-        logoutAction.isVisible = false
+        logoutAction.setVisible(false)
         loginAction.title = "账号密码登录"
         Toast.makeText(context, "已清除本插件在当前镜像的登录会话。", Toast.LENGTH_SHORT).show()
     }

@@ -307,12 +307,10 @@ internal class LoginDialog(
 
     private fun sliderHtml(q: SliderChallenge): String {
         val qJson = JSONObject().put("w", q.w).put("h", q.h).put("y", q.y).put("s", q.s).toString()
-        val bgJson = JSONObject.quote(q.bg)
-        val pieceJson = JSONObject.quote(q.piece)
         return SLIDER_HTML
-            .replace("\$Q", qJson)
-            .replace("\$BG", bgJson)
-            .replace("\$PIECE", pieceJson)
+            .replace("__Q_JSON__", qJson)
+            .replace("\"__BG_DATA__\"", JSONObject.quote(q.bg))
+            .replace("\"__PIECE_DATA__\"", JSONObject.quote(q.piece))
     }
 
     private inner class Bridge {
@@ -373,13 +371,13 @@ html,body{margin:0;padding:0;background:#f8fafc;color:#1e293b;font-family:sans-s
 </div>
 <script>
 (function(){
-  var q=$Q;
+  var q=__Q_JSON__;
   var bg=document.getElementById('bg'),pc=document.getElementById('piece'),stage=document.getElementById('stage'),bar=document.getElementById('bar'),knob=document.getElementById('knob'),fill=document.getElementById('fill'),hint=document.getElementById('hint'),msg=document.getElementById('msg'),retry=document.getElementById('retry');
   var W=Math.min(320,Math.max(220,(window.innerWidth||360)-20));
   var k=W/q.w;
   var pieceW=Math.round(q.s*k);
   var maxMove=W-pieceW;
-  bg.src=$BG; pc.src=$PIECE;
+  bg.src="__BG_DATA__"; pc.src="__PIECE_DATA__";
   bg.style.width=W+'px'; stage.style.width=W+'px'; stage.style.height=Math.round(q.h*k)+'px';
   pc.style.width=pieceW+'px'; pc.style.top=Math.round(q.y*k)+'px';
   bar.style.width=W+'px'; msg.style.width=W+'px';
