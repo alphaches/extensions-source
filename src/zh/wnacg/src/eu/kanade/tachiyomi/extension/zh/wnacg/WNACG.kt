@@ -274,7 +274,7 @@ abstract class WNACG :
         SortFilter(),
         Filter.Separator(),
         Filter.Header("注意：分类和标签均不支持搜索"),
-        Filter.Header("注意：在 WebView 中登录后刷新列表并重置，可显示韩漫等分类"),
+        Filter.Header("注意：登录后刷新列表并重置，可显示韩漫等分类"),
         CategoryFilter(preferences.extraCategories),
         Filter.Header("注意：排行仅在未选分类和标签时生效"),
         RankingFilter(),
@@ -286,7 +286,17 @@ abstract class WNACG :
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
         getPreferencesInternal(screen.context, preferences)
             .forEach(screen::addPreference)
+        settingsController?.destroy()
+        settingsController = WnacgSettingsController(
+            source = this,
+            preferences = preferences,
+            mirrorPreferences = fetchableBaseUrl as MirrorPreferences,
+            account = WnacgAccount(client, { headers }, preferences),
+            screen = screen,
+        ).also { it.bind() }
     }
+
+    private var settingsController: WnacgSettingsController? = null
 
     private fun mangaListParse(response: Response): MangasPage {
         val document = response.asJsoup()
@@ -353,7 +363,7 @@ abstract class WNACG :
     private fun String.toImageUrl() = "https://" + trimStart('/')
 
     companion object {
-        private const val LOGIN_HINT = "内容不存在或需要登录，请在 WebView 中登录后重试"
+        private const val LOGIN_HINT = "内容不存在或需要登录，请在扩展设置中登录账号后重试"
         private const val RELEASE_PAGE_URL = "https://wnacglink.com/"
         private val UNLISTED_MIRRORS = listOf("https://www.wn01.cfd", "https://www.wnacg.com")
         private const val CHAPTER_SELECTOR = "div.sr_compact a.tagshow[data-chid]"
